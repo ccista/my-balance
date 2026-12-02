@@ -3,9 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\Category;
+use App\Models\Action;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Carbon\Carbon;
 
 class AnalyticsController extends Controller
 {
@@ -15,13 +16,18 @@ class AnalyticsController extends Controller
             'period' => 'nullable|in:7,30,90,all,custom',
             'from' => 'required_if:period,custom|nullable|date',
             'to' => 'required_if:period,custom|nullable|date|after_or_equal:from',
+            'category_id' => 'nullable|exists:categories,id',
+            'action_id' => 'nullable|exists:actions,id',
         ]);
 
         $period = $validated['period'] ?? '30';
+        $categoryId = $validated['category_id'] ?? null;
+        $actionId = $validated['action_id'] ?? null;
 
-        // Базовый запрос с учётом периода
+        // Базовый запрос событий
         $eventsQuery = Event::query();
 
+        // Фильтр периода
         if ($period === 'custom') {
             $eventsQuery
                 ->whereDate('occurred_at', '>=', $validated['from'])
@@ -34,6 +40,18 @@ class AnalyticsController extends Controller
                 '>=',
                 now()->subDays($days - 1)->startOfDay()
             );
+        }
+
+        // Фильтр категории
+        if ($categoryId) {
+            $eventsQuery->whereHas('action', function ($query) use ($categoryId) {
+                $query->where('category_id', $categoryId);
+            });
+        }
+
+        // Фильтр действия
+        if ($actionId) {
+            $eventsQuery->where('action_id', $actionId);
         }
 
         // Средняя оценка по действиям
@@ -60,11 +78,20 @@ class AnalyticsController extends Controller
         $chartLabels = $dailyRatings->pluck('event_date');
         $chartValues = $dailyRatings->pluck('average_rating');
 
+        // Данные для фильтров
+        $categories = Category::orderBy('name')->get();
+
+        $actions = Action::orderBy('name')->get();
+
         return view('analytics.index', compact(
             'analytics',
             'chartLabels',
             'chartValues',
-            'period'
+            'period',
+            'categories',
+            'actions',
+            'categoryId',
+            'actionId'
         ));
     }
 }

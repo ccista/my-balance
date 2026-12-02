@@ -239,7 +239,8 @@
                     Категории
             </a>
 
-            <a href="#" class="nav-link">
+            <a href="{{ route('analytics.index') }}" 
+                class="nav-link  {{ request()->routeIs('analytics.*') ? 'active' : '' }}">
                 <i class="bi bi-bar-chart"></i>
                 Аналитика
             </a>

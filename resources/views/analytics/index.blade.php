@@ -49,6 +49,40 @@
                        value="{{ request('to') }}">
             </div>
 
+            <!-- === === -->
+             
+            <div class="col-md-3">
+                <label for="category_id" class="form-label">Категория</label>
+                <select name="category_id" id="category_id" class="form-select">
+                    <option value="">Все категории</option>
+
+                    @foreach($categories as $category)
+                        <option value="{{ $category->id }}"
+                            @selected((string) $categoryId === (string) $category->id)>
+                            {{ $category->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label for="action_id" class="form-label">Действие</label>
+                <select name="action_id" id="action_id" class="form-select">
+                    <option value="">Все действия</option>
+
+                    @foreach($actions as $action)
+                        <option
+                            value="{{ $action->id }}"
+                            data-category="{{ $action->category_id }}"
+                            @selected((string) $actionId === (string) $action->id)>
+                            {{ $action->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <!-- === === -->
+
             <div class="col-md-2">
                 <button type="submit" class="btn btn-primary-custom w-100">
                     Применить
@@ -172,6 +206,42 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     }
+
+    /******  *******/
+
+    // Фильтр категорий и действий
+    const categorySelect = document.getElementById('category_id');
+    const actionSelect = document.getElementById('action_id');
+
+    function filterActions() {
+        const selectedCategory = categorySelect.value;
+        const selectedAction = actionSelect.value;
+
+        Array.from(actionSelect.options).forEach(option => {
+            if (!option.value) {
+                option.hidden = false;
+                return;
+            }
+
+            const optionCategory = option.dataset.category || '';
+            const visible = !selectedCategory ||
+                optionCategory === selectedCategory;
+
+            option.hidden = !visible;
+        });
+
+        const selectedOption = actionSelect.options[actionSelect.selectedIndex];
+
+        if (selectedOption && selectedOption.hidden) {
+            actionSelect.value = '';
+        }
+    }
+
+    categorySelect.addEventListener('change', filterActions);
+    filterActions();
+
+    /******  *******/
+
 });
 </script>
 @endpush
